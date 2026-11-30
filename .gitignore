@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+
+data/*
+!data/.gitkeep
+
+artifacts/*
+!artifacts/.gitkeep
+
+mlflow.db
+mlruns/
+.DS_Store

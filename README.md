@@ -1,0 +1,385 @@
+# FraudGuard — Explainable Credit Card Fraud Detection API
+
+FraudGuard is an applied machine learning project that detects potentially fraudulent credit card transactions and provides interpretable model predictions through a REST API.
+
+The system combines XGBoost classification, SHAP explanations, FastAPI inference, MLflow experiment tracking, and optional local LLM-assisted investigation reports.
+
+**Research and educational use only. Model predictions are not proof of fraud and should not be used as the sole basis for consequential decisions.**
+
+## Features
+
+- **Fraud detection:** XGBoost binary classification with class-imbalance handling.
+- **Temporal evaluation:** Chronological train, validation, and test splits.
+- **Threshold optimization:** Decision threshold selected using validation-set F2 score.
+- **Explainability:** SHAP feature contributions for individual predictions.
+- **Investigation reports:** Deterministic reports with optional Ollama integration.
+- **REST API:** FastAPI endpoints for health checks and transaction predictions.
+- **Experiment tracking:** MLflow with a SQLite backend.
+- **Automated testing:** Pytest suite and GitHub Actions CI.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Language | Python 3.12 |
+| Machine learning | XGBoost, scikit-learn |
+| Explainability | SHAP |
+| Data processing | pandas, NumPy |
+| API | FastAPI, Pydantic |
+| Experiment tracking | MLflow |
+| Optional LLM | Ollama |
+| Testing | pytest |
+| Deployment | Docker |
+
+## Dataset
+
+This project uses the [Credit Card Fraud Detection dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud).
+
+The dataset contains transactions made by European cardholders in September 2013. Features include:
+
+- `Time`: Seconds elapsed between each transaction and the first transaction.
+- `V1`–`V28`: Anonymized PCA-transformed transaction features.
+- `Amount`: Transaction amount.
+- `Class`: Target label (`0` = legitimate, `1` = fraud).
+
+Download `creditcard.csv` and place it in the `data/` directory:
+
+```text
+data/creditcard.csv
+```
+
+The dataset and generated model artifacts are excluded from version control.
+
+## Project Structure
+
+```text
+fraudguard-applied-ml/
+├── app/
+│   ├── config.py
+│   ├── explain.py
+│   ├── main.py
+│   ├── model.py
+│   ├── report.py
+│   ├── schemas.py
+│   └── train.py
+├── artifacts/
+│   └── model.joblib
+├── data/
+│   └── creditcard.csv
+├── scripts/
+├── tests/
+│   ├── test_api.py
+│   ├── test_explain.py
+│   ├── test_model_integration.py
+│   └── test_report.py
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── README.md
+└── requirements.txt
+```
+
+## Installation
+
+### Requirements
+
+- Python 3.12
+- pip
+- Git
+- Kaggle credit card fraud dataset
+
+### Clone the repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd fraudguard-applied-ml
+```
+
+### Create and activate a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Add the dataset
+
+Place the downloaded `creditcard.csv` file in:
+
+```text
+data/creditcard.csv
+```
+
+## Model Training
+
+Train the model from the project root:
+
+```bash
+python -m app.train
+```
+
+The training pipeline:
+
+1. Loads and validates the dataset.
+2. Uses chronological 70/15/15 train, validation, and test splits.
+3. Trains an XGBoost classifier with class-imbalance handling.
+4. Selects a classification threshold using validation F2.
+5. Evaluates the selected model on the held-out test set.
+6. Logs experiment parameters and metrics to MLflow.
+7. Saves the trained model artifact.
+
+The trained model is saved to:
+
+```text
+artifacts/model.joblib
+```
+
+MLflow uses a SQLite tracking database by default:
+
+```text
+mlflow.db
+```
+
+### Evaluation Results
+
+Results from the recorded training run:
+
+| Metric | Test Result |
+|---|---:|
+| PR-AUC | 0.7643 |
+| ROC-AUC | 0.9839 |
+| Precision | 0.7647 |
+| Recall | 0.7500 |
+| F1 Score | 0.7573 |
+| F2 Score | 0.7529 |
+| Selected Threshold | 0.59 |
+
+Test set confusion matrix:
+
+| | Predicted Legitimate | Predicted Fraud |
+|---|---:|---:|
+| Actual Legitimate | 42,658 | 12 |
+| Actual Fraud | 13 | 39 |
+
+The test set contains 42,722 transactions, including 52 fraudulent transactions. PR-AUC and fraud-class precision and recall are emphasized because accuracy alone can be misleading with highly imbalanced data.
+
+## Experiment Tracking
+
+Start the MLflow UI:
+
+```bash
+mlflow ui \
+  --backend-store-uri sqlite:///mlflow.db \
+  --host 127.0.0.1 \
+  --port 5000
+```
+
+Open:
+
+```text
+http://127.0.0.1:5000
+```
+
+The experiment is named:
+
+```text
+fraudguard-credit-card-fraud
+```
+
+## Run the API
+
+Start the FastAPI server:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks model availability |
+| POST | `/predict` | Predicts transaction fraud probability and returns explanations |
+
+### Prediction Input
+
+The `/predict` endpoint expects all 30 model features:
+
+- `Time`
+- `V1` through `V28`
+- `Amount`
+
+The target column `Class` must not be included.
+
+Example request structure:
+
+```json
+{
+  "Time": 1000.0,
+  "V1": 0.1,
+  "V2": 0.1,
+  "V3": 0.1,
+  "V4": 0.1,
+  "V5": 0.1,
+  "V6": 0.1,
+  "V7": 0.1,
+  "V8": 0.1,
+  "V9": 0.1,
+  "V10": 0.1,
+  "V11": 0.1,
+  "V12": 0.1,
+  "V13": 0.1,
+  "V14": 0.1,
+  "V15": 0.1,
+  "V16": 0.1,
+  "V17": 0.1,
+  "V18": 0.1,
+  "V19": 0.1,
+  "V20": 0.1,
+  "V21": 0.1,
+  "V22": 0.1,
+  "V23": 0.1,
+  "V24": 0.1,
+  "V25": 0.1,
+  "V26": 0.1,
+  "V27": 0.1,
+  "V28": 0.1,
+  "Amount": 25.0
+}
+```
+
+### Prediction Response
+
+The API returns:
+
+- Fraud probability
+- Configured classification threshold
+- Binary fraud prediction
+- Risk level
+- Top SHAP feature contributions
+- Investigation report
+- Research-use disclaimer
+
+Risk levels are assigned separately from the model's classification threshold:
+
+| Risk Level | Probability |
+|---|---|
+| Low | Below 30% |
+| Medium | 30% to below 80% |
+| High | 80% or higher |
+
+## Explainability
+
+FraudGuard uses SHAP TreeExplainer to calculate local feature contributions for each transaction.
+
+The API returns the five features with the largest absolute SHAP contributions, including:
+
+- Feature name
+- Original feature value
+- SHAP contribution
+- Contribution direction
+
+Positive contributions increase the model's fraud score; negative contributions decrease it.
+
+SHAP values explain model behavior and do not establish causation.
+
+## Investigation Reports
+
+The application generates deterministic investigation reports using the model prediction and SHAP contributions.
+
+Optional LLM-assisted reporting is available through Ollama. The LLM receives structured prediction evidence and instructions to avoid unsupported claims and recommend human review.
+
+The deterministic report remains the fallback when LLM integration is disabled, unavailable, or returns an empty response.
+
+### Optional Ollama Configuration
+
+The application supports these environment variables:
+
+| Variable | Default |
+|---|---|
+| `ENABLE_LLM` | `false` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` |
+| `OLLAMA_MODEL` | `llama3.2` |
+
+To enable LLM reporting, install Ollama, pull the configured model, and set:
+
+```bash
+export ENABLE_LLM=true
+```
+
+For example:
+
+```bash
+ollama pull llama3.2
+```
+
+The API can run without Ollama.
+
+## Testing
+
+Run the test suite:
+
+```bash
+python -m pytest -v
+```
+
+The tests cover:
+
+- Input schema validation
+- API health checks
+- Prediction endpoint behavior
+- Invalid and missing inputs
+- Error handling
+- Fraud prediction and risk-level thresholds
+- SHAP contribution ranking and output shapes
+- Deterministic investigation reports
+- Ollama success and fallback behavior
+- Saved-model integration
+
+GitHub Actions runs the test suite on pushes and pull requests targeting `main`. The saved-model integration test skips when the model artifact is not available in the CI environment.
+
+## Docker
+
+Build the application image:
+
+```bash
+docker build -t fraudguard-api .
+```
+
+Run the container:
+
+```bash
+docker run -p 8000:8000 fraudguard-api
+```
+
+The trained model artifact must be made available to the container for inference.
+
+## Limitations
+
+- The dataset is historical and does not represent all modern fraud patterns.
+- Transaction features are anonymized and PCA-transformed.
+- Model performance may change across datasets and production environments.
+- Classification thresholds require validation against operational requirements.
+- SHAP explanations describe model contributions, not causal relationships.
+- Optional LLM-generated reports may contain errors and require human review.
+- This project is not validated for production financial decision-making.
+
+## Disclaimer
+
+FraudGuard is an educational and research project. Predictions and generated reports are informational outputs, not proof of fraud, and must not be used as the sole basis for blocking transactions, restricting accounts, or taking action against customers.
