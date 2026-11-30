@@ -1,4 +1,5 @@
 # FraudGuard — Explainable Credit Card Fraud Detection API
+
 [![FraudGuard Tests](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml)
 
 FraudGuard is an applied machine learning project that detects potentially fraudulent credit card transactions and provides interpretable model predictions through a REST API.
@@ -21,6 +22,8 @@ The system combines XGBoost classification, SHAP explanations, FastAPI inference
 ## System Architecture
 
 ### Model Training Pipeline
+
+The training pipeline validates and chronologically splits the dataset, trains an XGBoost classifier, selects a classification threshold using validation F2, and evaluates the final model on held-out test data.
 
 ```mermaid
 flowchart TD
@@ -56,6 +59,8 @@ flowchart TD
 
 ### Prediction and Explainability Pipeline
 
+The FastAPI prediction endpoint validates transaction input, loads the saved model artifact, calculates fraud probability, generates SHAP explanations, and returns a structured investigation response.
+
 ```mermaid
 flowchart TD
     A["Transaction JSON Request"] --> B["FastAPI /predict"]
@@ -78,9 +83,9 @@ flowchart TD
     L --> M
 
     H --> N["Risk Level Assignment"]
-    M --> N
 
     N --> O["JSON API Response"]
+    M --> O
     J --> O
     L --> O
 ```
@@ -98,6 +103,7 @@ flowchart TD
 | Optional LLM | Ollama |
 | Testing | pytest |
 | Deployment | Docker |
+| CI/CD | GitHub Actions |
 
 ## Dataset
 
@@ -134,6 +140,11 @@ fraudguard-applied-ml/
 │   └── model.joblib
 ├── data/
 │   └── creditcard.csv
+├── docs/
+│   └── images/
+│       ├── fraudguard-api-overview.png
+│       ├── fraudguard-prediction-response.png
+│       └── fraudguard-prediction-summary.png
 ├── scripts/
 ├── tests/
 │   ├── test_api.py
@@ -149,6 +160,8 @@ fraudguard-applied-ml/
 ├── README.md
 └── requirements.txt
 ```
+
+**Note:** `data/creditcard.csv` and `artifacts/model.joblib` are generated or downloaded locally and are not committed to the repository. The `docs/images/` screenshots are intended to be committed.
 
 ## Installation
 
@@ -351,6 +364,40 @@ Risk levels are assigned separately from the model's classification threshold:
 | Low | Below 30% |
 | Medium | 30% to below 80% |
 | High | 80% or higher |
+
+## API Demonstration
+
+FraudGuard exposes its trained model through an interactive FastAPI application. The Swagger interface allows users to inspect endpoints, submit transaction features, and review prediction results.
+
+### Swagger UI
+
+The interactive API documentation exposes the health-check and prediction endpoints.
+
+![FraudGuard Swagger API overview](docs/images/fraudguard-api-overview.png)
+
+### Example Prediction
+
+A real transaction from the credit-card dataset was submitted to `POST /predict`.
+
+**Observed response:**
+
+| Output | Result |
+|---|---:|
+| HTTP status | 200 |
+| Fraud probability | 0.043% |
+| Classification threshold | 59% |
+| Fraud prediction | 0 (Not flagged) |
+| Risk level | Low |
+
+![FraudGuard prediction summary](docs/images/fraudguard-prediction-summary.png)
+
+The API also returns local SHAP feature contributions and an investigation report explaining the model's output.
+
+![FraudGuard prediction response and investigation report](docs/images/fraudguard-prediction-response.png)
+
+**Interpretation:** The model assigned this transaction a fraud probability of approximately 0.043%, below its selected classification threshold of 59%. The five largest local SHAP contributions decreased the model's fraud score.
+
+These explanations describe model behavior, not causation. Predictions are research outputs, are not proof of fraud, and should not be used as the sole basis for consequential decisions.
 
 ## Explainability
 
