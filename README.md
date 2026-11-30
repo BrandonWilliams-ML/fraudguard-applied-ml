@@ -1,4 +1,5 @@
 # FraudGuard — Explainable Credit Card Fraud Detection API
+[![FraudGuard Tests](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml)
 
 FraudGuard is an applied machine learning project that detects potentially fraudulent credit card transactions and provides interpretable model predictions through a REST API.
 
@@ -16,6 +17,73 @@ The system combines XGBoost classification, SHAP explanations, FastAPI inference
 - **REST API:** FastAPI endpoints for health checks and transaction predictions.
 - **Experiment tracking:** MLflow with a SQLite backend.
 - **Automated testing:** Pytest suite and GitHub Actions CI.
+
+## System Architecture
+
+### Model Training Pipeline
+
+```mermaid
+flowchart TD
+    A["Credit Card Dataset"] --> B["Data Loading and Validation"]
+    B --> C["Chronological Sorting by Time"]
+    C --> D["70 / 15 / 15 Data Split"]
+
+    D --> E["Training Set"]
+    D --> F["Validation Set"]
+    D --> G["Test Set"]
+
+    E --> H["XGBoost Model Training"]
+    H --> I["Validation Predictions"]
+    F --> I
+
+    I --> J["F2-Based Threshold Selection"]
+    J --> K["Final Test Evaluation"]
+    G --> K
+
+    K --> L["Evaluation Metrics"]
+    H --> M["Trained Model"]
+    J --> N["Selected Threshold"]
+
+    M --> O["Joblib Model Artifact"]
+    N --> O
+    L --> O
+
+    H --> P["MLflow Experiment Tracking"]
+    J --> P
+    K --> P
+    O --> P
+```
+
+### Prediction and Explainability Pipeline
+
+```mermaid
+flowchart TD
+    A["Transaction JSON Request"] --> B["FastAPI /predict"]
+    B --> C["Pydantic Input Validation"]
+    C --> D["Feature Dictionary"]
+
+    D --> E["Load Cached Model Artifact"]
+    E --> F["Feature Schema Validation"]
+    F --> G["XGBoost predict_proba"]
+
+    G --> H["Fraud Probability"]
+    H --> I["Apply Saved Classification Threshold"]
+    I --> J["Fraud Prediction"]
+
+    D --> K["SHAP TreeExplainer"]
+    E --> K
+    K --> L["Top 5 Feature Contributions"]
+
+    J --> M["Investigation Report"]
+    L --> M
+
+    H --> N["Risk Level Assignment"]
+    M --> N
+
+    N --> O["JSON API Response"]
+    J --> O
+    L --> O
+```
 
 ## Technology Stack
 
@@ -94,7 +162,7 @@ fraudguard-applied-ml/
 ### Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/BrandonWilliams-ML/fraudguard-applied-ml.git
 cd fraudguard-applied-ml
 ```
 
