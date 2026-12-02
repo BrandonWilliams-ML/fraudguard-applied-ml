@@ -1,9 +1,9 @@
-# FraudGuard --- Explainable Credit Card Fraud Detection API
+Explainable Credit Card Fraud Detection API
 
 [![FraudGuard
 Tests](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml)
 
-FraudGuard is an applied machine learning project that detects
+This is an applied machine learning project that detects
 potentially fraudulent credit card transactions and provides
 interpretable model predictions through a REST API.
 
@@ -397,7 +397,7 @@ threshold:
 
 ## API Demonstration
 
-FraudGuard exposes its trained model through an interactive FastAPI
+This work exposes its trained model through an interactive FastAPI
 application. The Swagger interface allows users to inspect endpoints,
 submit transaction features, and review prediction results.
 
@@ -444,7 +444,7 @@ the sole basis for consequential decisions.
 
 ## Explainability
 
-FraudGuard uses SHAP TreeExplainer to calculate local feature
+This work uses SHAP TreeExplainer to calculate local feature
 contributions for each transaction.
 
 The API returns the five features with the largest absolute SHAP
@@ -524,7 +524,7 @@ is not available in the CI environment.
 
 ## Docker
 
-FraudGuard has been built and tested in a Docker container using Python
+This work has been built and tested in a Docker container using Python
 3.12. The image includes the application code and the trained model
 artifact.
 
@@ -606,7 +606,7 @@ docker stop fraudguard-api
 
 ## Disclaimer
 
-FraudGuard is an educational and research project. Predictions and
+This work is an educational and research project. Predictions and
 generated reports are informational outputs, not proof of fraud, and
 must not be used as the sole basis for blocking transactions,
 restricting accounts, or taking action against customers.
