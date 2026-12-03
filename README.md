@@ -1,4 +1,4 @@
-Explainable Credit Card Fraud Detection API
+# Explainable Credit Card Fraud Detection API
 
 [![FraudGuard
 Tests](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/BrandonWilliams-ML/fraudguard-applied-ml/actions/workflows/tests.yml)
